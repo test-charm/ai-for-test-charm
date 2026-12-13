@@ -25,6 +25,7 @@ if _coverage_data_file:
 
 import logging
 import time
+import bcrypt
 import chainlit as cl
 from chainlit.data.sql_alchemy import SQLAlchemyDataLayer
 
@@ -32,6 +33,12 @@ from agent import create_agent
 from config import settings
 
 logger = logging.getLogger(__name__)
+
+if not settings.auth_users:
+    logger.warning(
+        "CQA_AUTH_USERS is empty — password authentication is disabled, "
+        "any non-empty username can log in"
+    )
 
 agent = create_agent()
 
@@ -50,15 +57,18 @@ def get_data_layer():
 
 @cl.password_auth_callback
 async def auth_callback(username: str, password: str) -> cl.User | None:
-    if not username.strip():
-        user = None
+    identifier = username.strip()
+    password_hash = settings.auth_users.get(identifier, "")
+
+    if not settings.auth_users:
+        user = cl.User(identifier=identifier, metadata={"role": "user"}) if identifier else None
+    elif password_hash and bcrypt.checkpw(password.encode(), password_hash.encode()):
+        user = cl.User(identifier=identifier, metadata={"role": "user"})
     else:
-        user = cl.User(identifier=username.strip(), metadata={"role": "user"})
+        user = None
+
     if _coverage_data_file:
-        try:
-            _save_coverage()
-        except Exception:
-            pass
+        _save_coverage()
     return user
 
 

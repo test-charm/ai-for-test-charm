@@ -42,7 +42,7 @@ run_profile() {
 
   # 停掉之前的所有容器
   log_info "Stopping existing containers..."
-  docker compose --profile default --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
+  docker compose --profile default --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
 
   # 启动当前 profile
   log_info "Starting $profile containers..."
@@ -62,20 +62,25 @@ run_profile() {
 
 # ─── 1. default profile ───
 run_profile "default" \
-  "not @deepseek-model and not @anthropic-provider" \
+  "not @deepseek-model and not @anthropic-provider and not @no-auth" \
   "mock-gpt / tool_choice=required"
 
-# ─── 2. deepseek profile ───
+# ─── 2. noauth profile ───
+run_profile "noauth" \
+  "@no-auth" \
+  "CQA_AUTH_USERS={} / password auth disabled"
+
+# ─── 3. deepseek profile ───
 run_profile "deepseek" \
   "@deepseek-model" \
   "mock-deepseek-chat / tool_choice=auto"
 
-# ─── 3. anthropic profile ───
+# ─── 4. anthropic profile ───
 run_profile "anthropic" \
   "@anthropic-provider" \
   "mock-claude / tool_choice=any"
 
-# ─── 4. collect coverage ───
+# ─── 5. collect coverage ───
 log_section "Collecting Coverage"
 if [ -x "$SCRIPT_DIR/collect-coverage.sh" ]; then
   "$SCRIPT_DIR/collect-coverage.sh"
@@ -83,10 +88,10 @@ else
   log_fail "collect-coverage.sh not found or not executable"
 fi
 
-# ─── 5. stop all containers ───
+# ─── 6. stop all containers ───
 log_info "Stopping all containers..."
-docker compose --profile default --profile deepseek --profile anthropic down --remove-orphans 2>/dev/null || true
+docker compose --profile default --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
 
-# ─── 6. summary ───
+# ─── 7. summary ───
 echo
 log_ok "All profiles passed!"

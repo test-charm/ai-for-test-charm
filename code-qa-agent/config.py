@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     max_search_results: int = 50
     max_file_lines: int = 300
     max_tool_result_chars: int = 500000
-    auth_password: str = ""
+    auth_users: dict[str, str] = {}
     max_iterations: int = 200
 
     db_host: str = "localhost"
@@ -41,7 +41,8 @@ class Settings(BaseSettings):
             f"@{self.db_host}:{self.db_port}/{self.db_name}"
         )
 
-    model_config = {"env_prefix": "CQA_", "env_file": ".env"}
+    # extra="ignore": .env 中还存在 CHAINLIT_AUTH_SECRET 等非 CQA_ 前缀的配置
+    model_config = {"env_prefix": "CQA_", "env_file": ".env", "extra": "ignore"}
 
 
 settings = Settings()

@@ -391,7 +391,7 @@
 docker compose --profile default up -d
 
 # 运行全部默认 profile 测试（含 tools.feature）
-TESTCHARM_DAL_DUMPINPUT=false ./gradlew cucumber -Ptags='not @deepseek-model and not @anthropic-provider'
+TESTCHARM_DAL_DUMPINPUT=false ./gradlew cucumber -Ptags='not @deepseek-model and not @anthropic-provider and not @no-auth'
 
 # 仅运行工具测试
 TESTCHARM_DAL_DUMPINPUT=false ./gradlew cucumber -Pfile=src/test/resources/features/tools.feature

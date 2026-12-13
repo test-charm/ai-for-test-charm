@@ -67,8 +67,8 @@
 
 | 因子 | 取值/等价类 | 说明 |
 | --- | --- | --- |
-| `login.username` | 空白字符串；非空字符串 | `app.py` 中空白用户名返回 `None`，非空用户名允许登录。 |
-| `login.password` | 非空任意字符串 | 当前 e2e 环境 `CQA_AUTH_PASSWORD` 为空，后端不校验具体密码值，但表单字段必须存在。 |
+| `login.username` | 空白字符串；已配置用户名；未配置用户名 | 空白或未配置用户名查不到 bcrypt hash，返回 `None`。 |
+| `login.password` | `test-password`（正确）；错误密码 | 与 `CQA_AUTH_USERS` 中该用户的 bcrypt hash 比对，错误返回 `None` → 401。 |
 | `session_id` | 有效 UUID v4 | 用于 `/set-session-cookie` 和 socket auth 的 `sessionId`。每个场景使用新的 UUID，避免内存会话串扰。 |
 | `engine_sid` | 由 polling open 响应动态生成 | `/ws/socket.io` 首次 GET 的输出，后续 polling POST/GET 继续作为输入。 |
 | `client_message.message.id` | 非 UUID；有效 UUID v4 | `chainlit.emitter.process_message()` 会强制要求 v4 UUID。 |

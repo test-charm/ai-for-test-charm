@@ -7,7 +7,7 @@
       """
       登录: {
         'Email address': joseph
-        Password: anything
+        Password: test-password
       }
       """
     那么用户应该:

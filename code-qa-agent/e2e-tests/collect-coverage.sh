@@ -29,6 +29,7 @@ echo "$DATA_FILES" | while read -r f; do echo "  $(basename "$f")"; done
 find_container() {
   for name in \
     "code-qa-agent-e2e-code-qa-agent-1" \
+    "code-qa-agent-e2e-code-qa-agent-noauth-1" \
     "code-qa-agent-e2e-code-qa-agent-deepseek-1" \
     "code-qa-agent-e2e-code-qa-agent-anthropic-1"; do
     if docker inspect "$name" --format '{{.State.Running}}' 2>/dev/null | grep -q true; then

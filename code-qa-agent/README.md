@@ -73,6 +73,8 @@ chainlit run app.py
 | `CQA_LLM_API_KEY` | — | API Key |
 | `CQA_LLM_BASE_URL` | — | 自定义 API 端点 (Ollama/vLLM) |
 | `CQA_WORKSPACE_PATH` | `/workspace` | 目标代码库路径 |
+| `CQA_AUTH_USERS` | `{}` | 网页登录账号 `{"用户名":"bcrypt hash"}`；为空则不校验密码 |
+| `CHAINLIT_AUTH_SECRET` | — | JWT 签名密钥，启用登录时必填 |
 
 系统提示词不再写死在代码里，默认读取项目根目录下的 `system_prompt.md`。Chainlit UI 和 MCP Server 都会在**每次提问前**重新读取这个文件，因此后续只需要修改该 Markdown 文件即可调整问答约束。
 
@@ -84,6 +86,35 @@ CQA_LLM_MODEL=qwen2.5-coder:32b
 CQA_LLM_API_KEY=ollama
 CQA_LLM_BASE_URL=http://host.docker.internal:11434/v1
 ```
+
+### 配置网页登录账号
+
+网页版支持两种模式：
+
+- **配置了 `CQA_AUTH_USERS`**：强制校验用户名/密码，密码只保存 bcrypt hash。
+- **`CQA_AUTH_USERS` 为空**（默认）：不校验密码，任意非空用户名都能登录。适用于内网、无需认证的部署；用户名仍用于区分会话历史，任何人都能创建自己的会话记录。
+
+> 对外暴露的部署必须配置账号。未配置账号时启动日志会打印一条 warning 提醒。
+> 即使不校验密码，登录页仍然存在；`CHAINLIT_AUTH_SECRET` 仍为必填（用于签发 JWT）。
+
+```bash
+# 1. 生成密码 hash（交互输入密码）
+python -c "import bcrypt,getpass; print(bcrypt.hashpw(getpass.getpass().encode(), bcrypt.gensalt()).decode())"
+
+# 2. # 2. 生成 JWT 签名密钥
+chainlit create-secret
+```
+
+`CHAINLIT_AUTH_SECRET` 缺失时 `docker compose` 会直接拒绝启动，不会静默使用空密钥。
+
+把结果写入 `.env`（用单引号包住 JSON，避免 Docker Compose 插值 bcrypt hash 中的 `$`）：
+
+```env
+CQA_AUTH_USERS='{"alice":"$2b$12$..."}'
+CHAINLIT_AUTH_SECRET=...
+```
+
+每个用户名拥有独立的会话历史；多人使用时请为每个人单独配置账号。
 
 ## Agent 工具集
 

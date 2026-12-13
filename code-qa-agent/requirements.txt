@@ -13,3 +13,8 @@ sqlalchemy==2.0.51
 mcp[cli]==1.28.1
 coverage==7.15.2
 watchfiles==1.2.0
+bcrypt==5.1.0
+# traceloop-sdk (pulled in by literalai) still imports LogExporter,
+# which opentelemetry-sdk removed in 1.46.0.
+opentelemetry-sdk==1.45.3
+opentelemetry-api==1.45.3

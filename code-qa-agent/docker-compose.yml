@@ -32,7 +32,7 @@ services:
       - CQA_DB_NAME=code_qa_agent
       - CQA_DB_USER=code_qa_agent
       - CQA_DB_PASSWORD=code_qa_agent
-      - CHAINLIT_AUTH_SECRET=79178fa6cfdb70f8916fc481030d22177fce99733e44416f22070f22cafc5177
+      - CHAINLIT_AUTH_SECRET=${CHAINLIT_AUTH_SECRET:?set CHAINLIT_AUTH_SECRET via 'chainlit create-secret'}
     depends_on:
       postgres:
         condition: service_healthy

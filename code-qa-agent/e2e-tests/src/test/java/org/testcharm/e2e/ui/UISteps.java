@@ -29,7 +29,7 @@ public class UISteps {
         操作("""
         登录: {
           'Email address': joseph
-          Password: anything
+          Password: test-password
         }
         """);
 

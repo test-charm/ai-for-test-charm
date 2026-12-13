@@ -56,7 +56,8 @@ services:
       CQA_BACKUP_LLM_API_KEY: mock-backup-key
       CQA_BACKUP_LLM_BASE_URL: http://mock-server:1080/v1
       CQA_WORKSPACE_PATH: /workspace
-      CQA_AUTH_PASSWORD: ""
+      # bcrypt hash of "test-password"; $$ escapes Compose interpolation
+      CQA_AUTH_USERS: '{"joseph":"$$2b$$12$$sy/73tE06W4E0Gu/2KOm/u/p1SSzKt55Ql8MLi1cT2XQxJP8keF8i"}'
       CQA_DB_HOST: postgres
       CQA_DB_PORT: 5432
       CQA_DB_NAME: code_qa_agent
@@ -81,6 +82,52 @@ services:
       default:
         aliases:
           - dashboard.net
+
+  code-qa-agent-noauth:
+    <<: *e2e-image
+    profiles: ["noauth"]
+    init: true
+    working_dir: /app
+    command: ["/bin/sh", "/app/e2e-tests/bootstrap-python.sh", "/bin/sh", "/app/e2e-tests/run-chainlit-dev.sh"]
+    ports:
+      - "18000:8000"
+    volumes:
+      - ..:/app
+      - ./noauth.env:/app/.env:ro
+      - ${WORKSPACE_PATH:-..}:/workspace:ro
+      - code-qa-agent-venv:/opt/venv
+    environment:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONUNBUFFERED: "1"
+      WATCHFILES_FORCE_POLLING: "true"
+      CQA_LLM_PROVIDER: openai
+      CQA_LLM_MODEL: mock-gpt
+      CQA_MAX_ITERATIONS: 3
+      CQA_LLM_API_KEY: mock-key
+      CQA_LLM_BASE_URL: http://mock-server:1080/v1
+      CQA_WORKSPACE_PATH: /workspace
+      # Empty map: password auth disabled, any non-empty username can log in.
+      CQA_AUTH_USERS: '{}'
+      CQA_DB_HOST: postgres
+      CQA_DB_PORT: 5432
+      CQA_DB_NAME: code_qa_agent
+      CQA_DB_USER: code_qa_agent
+      CQA_DB_PASSWORD: code_qa_agent
+      CHAINLIT_AUTH_SECRET: 7a296ea4e13bd219a4bfe8cf771a2e79c312f84dab7989b8069dc5f6975fe647
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import socket; s = socket.create_connection(('127.0.0.1', 8000), 5); s.close()\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+    restart: unless-stopped
 
   playwright:
     image: mcr.microsoft.com/playwright:v1.50.1-noble
@@ -130,7 +177,8 @@ services:
       CQA_BACKUP_LLM_API_KEY: mock-backup-key
       CQA_BACKUP_LLM_BASE_URL: http://mock-server:1080/v1
       CQA_WORKSPACE_PATH: /workspace
-      CQA_AUTH_PASSWORD: ""
+      # bcrypt hash of "test-password"; $$ escapes Compose interpolation
+      CQA_AUTH_USERS: '{"joseph":"$$2b$$12$$sy/73tE06W4E0Gu/2KOm/u/p1SSzKt55Ql8MLi1cT2XQxJP8keF8i"}'
       CQA_DB_HOST: postgres
       CQA_DB_PORT: 5432
       CQA_DB_NAME: code_qa_agent
@@ -225,7 +273,8 @@ services:
       CQA_BACKUP_LLM_API_KEY: mock-backup-key
       CQA_BACKUP_LLM_BASE_URL: http://mock-server:1080
       CQA_WORKSPACE_PATH: /workspace
-      CQA_AUTH_PASSWORD: ""
+      # bcrypt hash of "test-password"; $$ escapes Compose interpolation
+      CQA_AUTH_USERS: '{"joseph":"$$2b$$12$$sy/73tE06W4E0Gu/2KOm/u/p1SSzKt55Ql8MLi1cT2XQxJP8keF8i"}'
       CQA_DB_HOST: postgres
       CQA_DB_PORT: 5432
       CQA_DB_NAME: code_qa_agent
@@ -317,7 +366,8 @@ services:
       CQA_LLM_API_KEY: ${CQA_LLM_API_KEY}
       CQA_LLM_BASE_URL: ${CQA_LLM_BASE_URL}
       CQA_WORKSPACE_PATH: /workspace
-      CQA_AUTH_PASSWORD: ""
+      # bcrypt hash of "test-password"; $$ escapes Compose interpolation
+      CQA_AUTH_USERS: '{"joseph":"$$2b$$12$$sy/73tE06W4E0Gu/2KOm/u/p1SSzKt55Ql8MLi1cT2XQxJP8keF8i"}'
       CQA_DB_HOST: postgres
       CQA_DB_PORT: 5432
       CQA_DB_NAME: code_qa_agent

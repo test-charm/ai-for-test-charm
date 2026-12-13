@@ -1,0 +1,18 @@
+# Secrets — provided at runtime via env_file / environment
+.env
+.env.*
+!.env.example
+
+# Test & coverage artifacts
+e2e-tests
+.coverage
+.coverage.*
+coverage-output
+
+# Local/dev files
+.git
+.venv
+__pycache__
+*.pyc
+.DS_Store
+.playwright-mcp

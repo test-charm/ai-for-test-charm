@@ -55,7 +55,7 @@ public class ApplicationSteps {
         restfulStep.postForm("/login", """
                 {
                     username: joseph
-                    password: anything
+                    password: test-password
                 }
                 """);
     }
