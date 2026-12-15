@@ -1,0 +1,20 @@
+services:
+  postgres:
+    # 第二套数据库只供本项目内部使用，不占用宿主机 5432
+    ports: !override []
+
+  code-qa-agent:
+    # 只读取 .env.secure，不再加载根目录 .env
+    env_file: !override
+      - .env.secure
+    ports: !override
+      - "8001:8000"
+    environment:
+      # Cookie 按 host 共享、不区分端口，必须改名避免与 8000 的登录态互相覆盖
+      - CHAINLIT_AUTH_COOKIE_NAME=access_token_secure
+
+  mcp-server:
+    env_file: !override
+      - .env.secure
+    # MCP 没有认证，不对外发布
+    ports: !override []
