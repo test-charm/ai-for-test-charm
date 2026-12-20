@@ -73,10 +73,30 @@ chainlit run app.py
 | `CQA_LLM_API_KEY` | — | API Key |
 | `CQA_LLM_BASE_URL` | — | 自定义 API 端点 (Ollama/vLLM) |
 | `CQA_WORKSPACE_PATH` | `/workspace` | 目标代码库路径 |
+| `CQA_SYSTEM_PROMPT_PATH` | `system_prompt.md` | 系统提示词文件路径；相对路径基于应用目录（`/app`），文件不存在时启动失败 |
 | `CQA_AUTH_USERS` | `{}` | 网页登录账号 `{"用户名":"bcrypt hash"}`；为空则不校验密码 |
 | `CHAINLIT_AUTH_SECRET` | — | JWT 签名密钥，启用登录时必填 |
 
-系统提示词不再写死在代码里，默认读取项目根目录下的 `system_prompt.md`。Chainlit UI 和 MCP Server 都会在**每次提问前**重新读取这个文件，因此后续只需要修改该 Markdown 文件即可调整问答约束。
+系统提示词不再写死在代码里，默认读取应用目录下的 `system_prompt.md`，可通过 `CQA_SYSTEM_PROMPT_PATH` 指定其他文件。Chainlit UI 和 MCP Server 都会在启动阶段校验文件可读，并在**每次提问前**重新读取该文件，因此后续只需要修改该 Markdown 文件即可调整问答约束；路径或文件配置错误时服务会在启动时直接失败。
+
+### 为多个部署配置不同系统提示词
+
+多个服务共用同一镜像时，在每个 `docker-compose.yml` 中挂载各自的提示词文件并设置 `CQA_SYSTEM_PROMPT_PATH` 即可：
+
+```yaml
+services:
+  code-qa-agent:
+    environment:
+      - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
+    volumes:
+      - ./prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
+
+  mcp-server:
+    environment:
+      - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
+    volumes:
+      - ./prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
+```
 
 ### 使用 Ollama 本地模型
 

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     backup_llm_api_key: str = ""
     backup_llm_base_url: str | None = None
     workspace_path: str = "/workspace"
+    system_prompt_path: str = "system_prompt.md"
     max_search_results: int = 50
     max_file_lines: int = 300
     max_tool_result_chars: int = 500000

@@ -42,7 +42,7 @@ run_profile() {
 
   # 停掉之前的所有容器
   log_info "Stopping existing containers..."
-  docker compose --profile default --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
+  docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
 
   # 启动当前 profile
   log_info "Starting $profile containers..."
@@ -62,25 +62,30 @@ run_profile() {
 
 # ─── 1. default profile ───
 run_profile "default" \
-  "not @deepseek-model and not @anthropic-provider and not @no-auth" \
+  "not @deepseek-model and not @anthropic-provider and not @no-auth and not @custom-prompt" \
   "mock-gpt / tool_choice=required"
 
-# ─── 2. noauth profile ───
+# ─── 2. custom-prompt profile ───
+run_profile "custom-prompt" \
+  "@custom-prompt" \
+  "CQA_SYSTEM_PROMPT_PATH custom prompt"
+
+# ─── 3. noauth profile ───
 run_profile "noauth" \
   "@no-auth" \
   "CQA_AUTH_USERS={} / password auth disabled"
 
-# ─── 3. deepseek profile ───
+# ─── 4. deepseek profile ───
 run_profile "deepseek" \
   "@deepseek-model" \
   "mock-deepseek-chat / tool_choice=auto"
 
-# ─── 4. anthropic profile ───
+# ─── 5. anthropic profile ───
 run_profile "anthropic" \
   "@anthropic-provider" \
   "mock-claude / tool_choice=any"
 
-# ─── 5. collect coverage ───
+# ─── 6. collect coverage ───
 log_section "Collecting Coverage"
 if [ -x "$SCRIPT_DIR/collect-coverage.sh" ]; then
   "$SCRIPT_DIR/collect-coverage.sh"
@@ -88,10 +93,10 @@ else
   log_fail "collect-coverage.sh not found or not executable"
 fi
 
-# ─── 6. stop all containers ───
+# ─── 7. stop all containers ───
 log_info "Stopping all containers..."
-docker compose --profile default --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
+docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
 
-# ─── 7. summary ───
+# ─── 8. summary ───
 echo
 log_ok "All profiles passed!"

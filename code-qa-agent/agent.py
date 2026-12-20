@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 
 TOOLS = [list_directory, find_files, grep_code, read_file, get_symbols, get_repo_map]
 TOOLS_MAP: dict[str, Any] = {t.name: t for t in TOOLS}
-SYSTEM_PROMPT_PATH = Path(__file__).with_name("system_prompt.md")
 
 ProgressCallback = Callable[[int, int, str | None], Awaitable[None]]
 SystemPromptLoader = Callable[[], str]
@@ -165,8 +164,11 @@ def _cache_usage(response: AIMessage) -> dict[str, Any]:
     return {"input": input_tokens, "cached": cached}
 
 
-def load_system_prompt(prompt_path: str | Path = SYSTEM_PROMPT_PATH) -> str:
-    return Path(prompt_path).read_text(encoding="utf-8").strip()
+def load_system_prompt() -> str:
+    path = Path(settings.system_prompt_path)
+    if not path.is_absolute():
+        path = Path(__file__).parent / path
+    return path.read_text(encoding="utf-8").strip()
 
 
 def _execute_tool(name: str, args: dict) -> str:
@@ -232,6 +234,7 @@ class CodeQAAgent:
         self.llm = llm or _create_llm()
         self.model = getattr(self.llm, "model_name", None) or getattr(self.llm, "model", None) or settings.llm_model
         self.system_prompt_loader = system_prompt_loader or load_system_prompt
+        self.system_prompt_loader()
         self.llm_with_tools = self.llm.bind_tools(TOOLS)
         self.llm_with_required_tool = self.llm.bind_tools(
             TOOLS,

@@ -36,7 +36,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP, Context
 
-from agent import CodeQAAgent
+from agent import CodeQAAgent, load_system_prompt
 
 logging.basicConfig(
     level=logging.INFO,
@@ -57,6 +57,7 @@ REPO_NAME = _get_repo_name()
 
 
 def create_mcp_server(host: str = "0.0.0.0", port: int = 3001) -> FastMCP:
+    load_system_prompt()
     mcp = FastMCP(
         "code-qa-agent",
         host=host,
