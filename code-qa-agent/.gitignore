@@ -15,6 +15,7 @@ build/
 .playwright-mcp
 .gradle
 .idea
+.files
 
 # e2e coverage output
 e2e-tests/coverage-output/

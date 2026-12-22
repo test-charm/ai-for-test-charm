@@ -75,6 +75,7 @@
 | `client_message.message.output` | 非空文本 | 首次交互时同时决定线程标题。 |
 | LLM mock 响应序列 | 见等价类列表 | 模拟 LLM 返回不同响应序列，驱动 agent 不同代码路径。 |
 | Anthropic 响应 `content` | 单 block；多 block | Anthropic 响应 content 数组可含多个 text block，需验证拼接逻辑。 |
+| 用户消息附件 | 无附件；图片附件；文本附件；不支持的二进制附件 | 图片由 `ImageProducer` 按给定文字动态生成，测试通过 tesseract OCR（`.ocr`）验证 LLM 收到的图片文字；文本附件作为文本块发送；不支持的附件忽略。 |
 
 ### LLM mock 响应序列等价类
 
@@ -153,6 +154,10 @@
 | 调用未知工具时返回错误信息并继续 | default | 非空字符串 | UUID v4 | tool_calls(unknown) → 最终回答 | 2 | required → null |
 | 工具执行异常时返回错误信息并继续 | default | 非空字符串 | UUID v4 | tool_calls(../etc) → 最终回答 | 2 | required → null |
 | 达到最大迭代次数时返回警告 | default | 非空字符串 | UUID v4 | tool_calls × 3（不返回最终回答） | 3 | required → null → null |
+| 首轮消息带图片附件 | default | 非空字符串 | UUID v4 | tool_calls → 最终回答 | 2 | required → null |
+| 后续轮次带文本附件 | default | 非空字符串 | UUID v4 | 首轮: tool_calls → 回答 · 次轮: tool_calls → 回答 | 4 | required → null → auto → null |
+| DeepSeek 模型带图片附件 | deepseek | 非空字符串 | UUID v4 | tool_calls → 最终回答 | 2 | auto → null |
+| Anthropic 模型带图片附件 | anthropic | 非空字符串 | UUID v4 | tool_calls → 最终回答 | 2 | any → null |
 
 ## 覆盖性检查
 
@@ -172,6 +177,7 @@
    - agent `_execute_tool` 工具执行异常分支（`agent.py:121-122`）。 ✅ 新增
    - agent 达到最大迭代次数路径（`agent.py:315-317`，通过 `CQA_MAX_ITERATIONS=3` 控制）。 ✅ 新增
    - `_looks_like_incomplete_response` 空文本（`agent.py:61-62`）→ `return False`。 ✅ 新增
+   - 附件加载与多模态消息构造（`app.py:_load_attachments`、`agent.py:_build_user_content`）：图片/文本/不支持类型及首轮/后续轮次分支。图片场景使用文字生成图片并通过 OCR 校验图片文字。 ✅ 新增
 2. 输入因子覆盖：
    - `login.username` 的空白/非空两类均覆盖。
    - `client_message.message.id` 的非法/合法两类均覆盖。

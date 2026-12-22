@@ -23,8 +23,11 @@ if _coverage_data_file:
         ))
 # --- end coverage bootstrap ---
 
+import base64
 import logging
 import time
+from pathlib import Path
+
 import bcrypt
 import chainlit as cl
 from chainlit.data.sql_alchemy import SQLAlchemyDataLayer
@@ -48,6 +51,23 @@ def _preview_text(text: str, limit: int = 200) -> str:
     if len(compact) <= limit:
         return compact
     return compact[:limit] + "..."
+
+
+def _load_attachments(elements) -> list[dict]:
+    attachments = []
+    for element in elements:
+        if element.mime.startswith("image/"):
+            data = base64.b64encode(Path(element.path).read_bytes()).decode("ascii")
+            attachments.append({"mime": element.mime, "data": data})
+        elif element.mime.startswith("text/"):
+            attachments.append(
+                {
+                    "name": element.name,
+                    "mime": element.mime,
+                    "text": Path(element.path).read_text(encoding="utf-8"),
+                }
+            )
+    return attachments
 
 
 @cl.data_layer
@@ -90,18 +110,20 @@ async def on_message(message: cl.Message):
     thread_id = cl.user_session.get("thread_id") or cl.context.session.id
     start = time.monotonic()
     tool_calls = 0
+    attachments = _load_attachments(message.elements)
 
     logger.info(
-        "Chat request thread=%s chars=%d preview=%r",
+        "Chat request thread=%s chars=%d attachments=%d preview=%r",
         thread_id,
         len(message.content),
+        len(attachments),
         _preview_text(message.content),
     )
 
     msg = cl.Message(content="")
 
     async for event_type, name, data in agent.astream_response(
-        message.content, thread_id
+        message.content, thread_id, attachments=attachments
     ):
         if event_type == "token":
             await msg.stream_token(name)

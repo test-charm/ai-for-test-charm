@@ -2,6 +2,7 @@ package org.testcharm.e2e;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.After;
 import io.cucumber.java.zh_cn.当;
 import io.cucumber.java.zh_cn.而且;
@@ -16,7 +17,13 @@ import org.testcharm.cucumber.restful.extensions.PathVariableReplacement;
 import org.testcharm.dal.runtime.ProxyObject;
 import org.testcharm.jfactory.JFactory;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -242,6 +249,96 @@ public class SocketIOSteps {
                   }
                 """.formatted(message));
         captureThreadIdFromEvents();
+    }
+
+    private record Attachment(String name, String mime, byte[] content) {
+    }
+
+    @Value("${app.base-url}")
+    private String appBaseUrl;
+
+    @当("用户发送带图片附件的消息{string}，图片文字为{string}")
+    public void 用户发送带图片附件的消息(String message, String imageText) throws Exception {
+        restfulStep.postInJson("/set-session-cookie", """
+                  {
+                    "session_id": "${session-id}"
+                  }
+                """);
+        restfulStep.responseShouldBe("""
+                  : {
+                    code=200
+                    body.json.message='Session cookie set'
+                  }
+                """);
+        connect("""
+                  {
+                    "clientType": "webapp",
+                    "sessionId": "${session-id}",
+                    "userEnv": "{}"
+                  }
+                """);
+        emitEvent("connection_successful");
+        sendMessageWithAttachments(message, List.of(
+                new Attachment("screenshot.png", "image/png", ImageProducer.createImageWithText(imageText))));
+    }
+
+    @当("用户继续发送带文本附件的消息{string}")
+    public void 用户继续发送带文本附件的消息(String message, DataTable table) throws Exception {
+        PathVariableReplacement.replacements.put("message-id", UUID.randomUUID().toString());
+        List<Attachment> attachments = table.asMaps().stream()
+                .map(row -> new Attachment(
+                        row.get("文件名"),
+                        row.get("MIME 类型"),
+                        row.get("内容").getBytes(StandardCharsets.UTF_8)))
+                .toList();
+        sendMessageWithAttachments(message, attachments);
+    }
+
+    private void sendMessageWithAttachments(String message, List<Attachment> attachments) throws Exception {
+        List<Map<String, String>> fileReferences = new ArrayList<>();
+        for (Attachment attachment : attachments) {
+            fileReferences.add(Map.of("id", uploadFile(attachment)));
+        }
+        Map<String, Object> messageMap = new LinkedHashMap<>();
+        messageMap.put("id", PathVariableReplacement.replacements.get("message-id"));
+        messageMap.put("createdAt", "2026-07-09T00:00:00.000Z");
+        messageMap.put("output", message);
+        messageMap.put("name", "joseph");
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("message", messageMap);
+        payload.put("fileReferences", fileReferences);
+        client.emit("client_message", payload);
+        captureThreadIdFromEvents();
+    }
+
+    @SneakyThrows
+    private String uploadFile(Attachment attachment) {
+        String sessionId = PathVariableReplacement.replacements.get("session-id");
+        String boundary = "----cqa-" + UUID.randomUUID();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(("Content-Disposition: form-data; name=\"file\"; filename=\""
+                + attachment.name() + "\"\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(("Content-Type: " + attachment.mime() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(attachment.content());
+        body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        URL url = new URL(appBaseUrl + "/project/file?session_id="
+                + URLEncoder.encode(sessionId, StandardCharsets.UTF_8));
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setDoOutput(true);
+        connection.setRequestMethod("POST");
+        connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+        connection.getOutputStream().write(body.toByteArray());
+        connection.getOutputStream().close();
+
+        int status = connection.getResponseCode();
+        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        String response = stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        if (status != 200) {
+            throw new AssertionError("File upload failed with status " + status + ": " + response);
+        }
+        return new JSONObject(response).getString("id");
     }
 
     @SneakyThrows

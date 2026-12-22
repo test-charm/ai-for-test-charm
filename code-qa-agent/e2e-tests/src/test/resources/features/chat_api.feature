@@ -1713,3 +1713,279 @@
         | required              |
         | null                  |
       """
+
+  场景: 首轮消息带图片附件时图片发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已看到截图中的报错。'
+          }
+        }]
+      }
+      """
+    当用户发送带图片附件的消息"这个截图里的报错是什么"，图片文字为"WAYFAIR RETURN ADDRESS"
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已看到截图中的报错。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [{
+        body.json: {
+          tool_choice: required
+          messages[1].content: [{
+            type: text
+            text::should.endsWith: 'Now answer my question: 这个截图里的报错是什么'
+          }, {
+            type: image_url
+            image_url.url.ocr: 'WAYFAIR RETURN ADDRESS'
+          }]
+        }
+      } {
+        body.json: {
+          tool_choice: null
+          messages[1].content[1]: {
+            type: image_url
+            image_url.url.ocr: 'WAYFAIR RETURN ADDRESS'
+          }
+        }
+      }]
+      """
+
+  场景: 后续轮次消息带文本附件时文本内容发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '第一轮回复。'
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '第二轮带附件回复。'
+          }
+        }]
+      }
+      """
+    当用户发送消息"first question"
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       第一轮回复。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    当用户继续发送带文本附件的消息"second question"
+      | 文件名     | 内容                   | MIME 类型       |
+      | error.log  | 日志里的报错是提交失败 | text/plain      |
+      | manual.pdf | %PDF-1.4               | application/pdf |
+      | notes.txt  | 补充说明               | text/plain      |
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       第二轮带附件回复。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[5].content: [{
+            type: text
+            text: 'second question'
+          }, {
+            type: text
+            text: 'Attached file error.log: 日志里的报错是提交失败'
+          }, {
+            type: text
+            text: 'Attached file notes.txt: 补充说明'
+          }]
+        }
+      }]
+      """
+
+  @deepseek-model
+  场景: DeepSeek模型带图片附件时保留多模态内容
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: 'DeepSeek已看到截图。'
+          }
+        }]
+      }
+      """
+    当用户发送带图片附件的消息"deepseek 看图"，图片文字为"DEEPSEEK OCR CHECK"
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       DeepSeek已看到截图。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          model: mock-deepseek-chat
+          messages[1].content: [{
+            type: text
+            text::should.endsWith: 'Now answer my question: deepseek 看图'
+          }, {
+            type: image_url
+            image_url.url.ocr: 'DEEPSEEK OCR CHECK'
+          }]
+        }
+      }]
+      """
+
+  @anthropic-provider
+  场景: Anthropic模型带图片附件时转换为图片内容块
+    假如Mock API:
+      """
+      POST: '/v1/messages'
+      ---
+      body: ```
+            {
+              "content": [
+                {
+                  "type": "tool_use",
+                  "name": "list_directory",
+                  "input": {"path": "."}
+                }
+              ]
+            }
+            ```
+      ---
+      body(LlmResponseFromA): {
+        content: | type | text |
+                 | text | Claude已看到截图。 |
+      }
+      """
+    当用户发送带图片附件的消息"anthropic 看图"，图片文字为"ANTHROPIC OCR CHECK"
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       Claude已看到截图。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/messages' } : [ ... {
+        body.json: {
+          messages[0].content: [{
+            type: text
+            text::should.endsWith: 'Now answer my question: anthropic 看图'
+          }, {
+            type: image
+            source: {
+              type: base64
+              media_type: image/png
+              data.ocr: 'ANTHROPIC OCR CHECK'
+            }
+          }]
+        }
+      }]
+      """

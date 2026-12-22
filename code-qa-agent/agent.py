@@ -100,6 +100,30 @@ def _preview_text(text: str, limit: int = 200) -> str:
     return compact[:limit] + "..."
 
 
+def _build_user_content(text: str, attachments: list[dict] | None) -> str | list[dict]:
+    if not attachments:
+        return text
+    content: list[dict] = [{"type": "text", "text": text}]
+    for attachment in attachments:
+        if attachment["mime"].startswith("image/"):
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:{attachment['mime']};base64,{attachment['data']}"
+                    },
+                }
+            )
+        else:
+            content.append(
+                {
+                    "type": "text",
+                    "text": f"Attached file {attachment['name']}: {attachment['text']}",
+                }
+            )
+    return content
+
+
 def _response_text(content: Any) -> str:
     if isinstance(content, str):
         return content
@@ -266,7 +290,13 @@ class CodeQAAgent:
     def _has_tool_results(messages: list) -> bool:
         return any(isinstance(message, ToolMessage) for message in messages)
 
-    async def astream_response(self, user_input: str, thread_id: str, progress_callback: ProgressCallback | None = None):
+    async def astream_response(
+        self,
+        user_input: str,
+        thread_id: str,
+        progress_callback: ProgressCallback | None = None,
+        attachments: list[dict] | None = None,
+    ):
         """Run the ReAct loop, yielding events for the UI layer.
 
         Event types:
@@ -291,9 +321,14 @@ class CodeQAAgent:
                 thread_id,
                 len(tree_result),
             )
-            messages.append(HumanMessage(content=f"Here is the project structure:\n{tree_result}\n\nNow answer my question: {user_input}"))
+            first_message = f"Here is the project structure:\n{tree_result}\n\nNow answer my question: {user_input}"
+            messages.append(
+                HumanMessage(content=_build_user_content(first_message, attachments))
+            )
         else:
-            messages.append(HumanMessage(content=user_input))
+            messages.append(
+                HumanMessage(content=_build_user_content(user_input, attachments))
+            )
 
         llm_with_tools = self.llm_with_tools
         llm_with_required_tool = self.llm_with_required_tool
