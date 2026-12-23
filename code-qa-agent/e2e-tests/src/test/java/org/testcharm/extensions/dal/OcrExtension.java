@@ -29,6 +29,11 @@ public class OcrExtension implements Extension {
         @SneakyThrows
         public static String ocr(String base64Image) {
             byte[] image = Base64.getDecoder().decode(base64Image.substring(base64Image.indexOf(',') + 1));
+            return ocr(image);
+        }
+
+        @SneakyThrows
+        public static String ocr(byte[] image) {
             String boundary = "----ocr-" + UUID.randomUUID();
             String options = new ObjectMapper().writeValueAsString(Map.of("languages", List.of("eng")));
             ByteArrayOutputStream body = new ByteArrayOutputStream();

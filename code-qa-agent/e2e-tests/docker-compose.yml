@@ -52,6 +52,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
     environment:
@@ -104,6 +105,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ./fixtures/custom_system_prompt.md:/custom/system_prompt.md:ro
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
@@ -155,6 +157,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ./noauth.env:/app/.env:ro
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
@@ -224,6 +227,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
     environment:
@@ -319,6 +323,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
     environment:
@@ -416,6 +421,7 @@ services:
       - "18000:8000"
     volumes:
       - ..:/app
+      - /tmp/code-qa-agent/standalone/uploads-data:/app/public/uploads
       - ${WORKSPACE_PATH:-..}:/workspace:ro
       - code-qa-agent-venv:/opt/venv
     environment:

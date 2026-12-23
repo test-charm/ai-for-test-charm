@@ -24,6 +24,12 @@ log_section() {
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# 清理临时上传目录，避免跨次/跨 profile 干扰
+TEMP_UPLOAD_DIR="/tmp/code-qa-agent/standalone/uploads-data"
+mkdir -p "$TEMP_UPLOAD_DIR"
+find "$TEMP_UPLOAD_DIR" -mindepth 1 -type f -delete 2>/dev/null || true
+log_info "Cleaned temp upload directory: $TEMP_UPLOAD_DIR"
+
 # 清理遗留覆盖率数据，避免跨次运行干扰
 COVERAGE_DIR="$SCRIPT_DIR/coverage-output"
 if [ -d "$COVERAGE_DIR" ]; then

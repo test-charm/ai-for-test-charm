@@ -23,6 +23,7 @@ services:
     volumes:
       - ${WORKSPACE_PATH:-.}:/workspace:ro
       - ${SYSTEM_PROMPT_PATH:-./system_prompt.md}:/app/prompts/system_prompt.md:ro
+      - uploads-data:/app/public/uploads
     env_file:
       - .env
     environment:
@@ -67,3 +68,4 @@ services:
 
 volumes:
   pgdata:
+  uploads-data:

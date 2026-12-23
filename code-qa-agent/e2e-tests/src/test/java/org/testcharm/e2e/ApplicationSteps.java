@@ -38,6 +38,14 @@ public class ApplicationSteps {
     @Autowired
     private JFactory jFactory;
 
+    @Autowired
+    private TempFiles tempFiles;
+
+    @Before(order = 0)
+    public void cleanTempFiles() {
+        tempFiles.clean();
+    }
+
     @Before(order = 0)
     public void resetScenarioState() {
         CookieHandler.setDefault(new CookieManager());

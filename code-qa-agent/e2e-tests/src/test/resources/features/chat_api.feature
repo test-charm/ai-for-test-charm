@@ -1777,6 +1777,10 @@
         }
       }]
       """
+    并且图片附件应已持久化并满足:
+      """
+      ::eventually: [{ binary.ocr: 'WAYFAIR RETURN ADDRESS' }]
+      """
 
   场景: 后续轮次消息带文本附件时文本内容发送给LLM
     假如Mock API:

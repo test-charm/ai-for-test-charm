@@ -31,9 +31,11 @@ from pathlib import Path
 import bcrypt
 import chainlit as cl
 from chainlit.data.sql_alchemy import SQLAlchemyDataLayer
+from chainlit.data.utils import queue_until_user_message
 
 from agent import create_agent
 from config import settings
+from storage import LocalStorageClient
 
 logger = logging.getLogger(__name__)
 
@@ -70,9 +72,19 @@ def _load_attachments(elements) -> list[dict]:
     return attachments
 
 
+class PersistentDataLayer(SQLAlchemyDataLayer):
+    @queue_until_user_message()
+    async def create_element(self, element):
+        await self.update_thread(thread_id=element.thread_id)
+        await super().create_element(element)
+
+
 @cl.data_layer
 def get_data_layer():
-    return SQLAlchemyDataLayer(conninfo=settings.database_url)
+    return PersistentDataLayer(
+        conninfo=settings.database_url,
+        storage_provider=LocalStorageClient(),
+    )
 
 
 @cl.password_auth_callback

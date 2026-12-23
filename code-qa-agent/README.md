@@ -80,6 +80,20 @@ chainlit run app.py
 
 系统提示词不再写死在代码里，默认读取应用目录下的 `system_prompt.md`，可通过 `CQA_SYSTEM_PROMPT_PATH` 指定其他文件。Chainlit UI 和 MCP Server 都会在启动阶段校验文件可读，并在**每次提问前**重新读取该文件，因此后续只需要修改该 Markdown 文件即可调整问答约束；路径或文件配置错误时服务会在启动时直接失败。
 
+### 附件持久化
+
+Chainlit 上传的截图、文本等附件由 `LocalStorageClient` 持久化到容器内 `/app/public/uploads`，并通过 `/public/uploads/<hash>` 访问。`docker-compose.yml` 已为 `code-qa-agent` 挂载命名卷 `uploads-data`，容器重建后仍可访问历史附件；自定义 Compose 部署时需保留该卷挂载：
+
+```yaml
+services:
+  code-qa-agent:
+    volumes:
+      - uploads-data:/app/public/uploads
+
+volumes:
+  uploads-data:
+```
+
 ### 为多个部署配置不同系统提示词
 
 使用本仓库的 `docker-compose.yml` 时，在 `docker-compose.yml` 同级目录的 `.env` 或 shell 中设置宿主机路径 `SYSTEM_PROMPT_PATH` 即可（支持绝对路径或相对 compose 文件的 `..` 路径）：

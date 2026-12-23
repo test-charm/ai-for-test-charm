@@ -8,6 +8,7 @@ e2e-tests
 .coverage
 .coverage.*
 coverage-output
+public/uploads
 
 # Local/dev files
 .git
