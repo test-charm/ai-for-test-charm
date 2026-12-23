@@ -22,10 +22,12 @@ services:
       - "8000:8000"
     volumes:
       - ${WORKSPACE_PATH:-.}:/workspace:ro
+      - ${SYSTEM_PROMPT_PATH:-./system_prompt.md}:/app/prompts/system_prompt.md:ro
     env_file:
       - .env
     environment:
       - CQA_WORKSPACE_PATH=/workspace
+      - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
       - CQA_MAX_ITERATIONS=200
       - CQA_DB_HOST=postgres
       - CQA_DB_PORT=5432
@@ -44,10 +46,12 @@ services:
       - "3001:3001"
     volumes:
       - ${WORKSPACE_PATH:-.}:/workspace:ro
+      - ${SYSTEM_PROMPT_PATH:-./system_prompt.md}:/app/prompts/system_prompt.md:ro
     env_file:
       - .env
     environment:
       - CQA_WORKSPACE_PATH=/workspace
+      - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
       - CQA_MAX_ITERATIONS=200
       - CQA_HOST_WORKSPACE_PATH=${WORKSPACE_PATH:-.}
       - CQA_DB_HOST=postgres

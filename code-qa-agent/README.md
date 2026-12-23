@@ -73,7 +73,8 @@ chainlit run app.py
 | `CQA_LLM_API_KEY` | — | API Key |
 | `CQA_LLM_BASE_URL` | — | 自定义 API 端点 (Ollama/vLLM) |
 | `CQA_WORKSPACE_PATH` | `/workspace` | 目标代码库路径 |
-| `CQA_SYSTEM_PROMPT_PATH` | `system_prompt.md` | 系统提示词文件路径；相对路径基于应用目录（`/app`），文件不存在时启动失败 |
+| `SYSTEM_PROMPT_PATH` | `./system_prompt.md` | Docker Compose 宿主机提示词文件路径；支持绝对路径或相对 compose 文件的 `..` 路径，挂载到容器 `/app/prompts/system_prompt.md` |
+| `CQA_SYSTEM_PROMPT_PATH` | `system_prompt.md` | 应用读取的系统提示词**容器内路径**；相对路径基于应用目录（`/app`），文件不存在时启动失败 |
 | `CQA_AUTH_USERS` | `{}` | 网页登录账号 `{"用户名":"bcrypt hash"}`；为空则不校验密码 |
 | `CHAINLIT_AUTH_SECRET` | — | JWT 签名密钥，启用登录时必填 |
 
@@ -81,7 +82,20 @@ chainlit run app.py
 
 ### 为多个部署配置不同系统提示词
 
-多个服务共用同一镜像时，在每个 `docker-compose.yml` 中挂载各自的提示词文件并设置 `CQA_SYSTEM_PROMPT_PATH` 即可：
+使用本仓库的 `docker-compose.yml` 时，在 `docker-compose.yml` 同级目录的 `.env` 或 shell 中设置宿主机路径 `SYSTEM_PROMPT_PATH` 即可（支持绝对路径或相对 compose 文件的 `..` 路径）：
+
+```bash
+# 相对 compose 文件所在目录，指向其他 repo
+SYSTEM_PROMPT_PATH=../other-repo/prompts/system_prompt.md docker compose up -d
+# 或绝对路径
+SYSTEM_PROMPT_PATH=/Users/me/other-repo/prompts/system_prompt.md docker compose up -d
+```
+
+Compose 会把它挂载到容器内 `/app/prompts/system_prompt.md`，并设置 `CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md`。
+
+> 注意：`CQA_SYSTEM_PROMPT_PATH` 始终是**容器内路径**，直接填宿主机绝对路径或 `../...` 不会自动跨容器读取宿主机文件；宿主机路径必须通过 `volumes` 挂载（或使用上面的 `SYSTEM_PROMPT_PATH`）。`docker-compose.secure.yml` 叠加时，`SYSTEM_PROMPT_PATH` 需放在 shell 或 `--env-file` 中供 Compose 插值。
+
+自定义 `docker-compose.yml` 时同样挂载提示词文件并设置容器内路径：
 
 ```yaml
 services:
@@ -89,13 +103,13 @@ services:
     environment:
       - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
     volumes:
-      - ./prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
+      - ../other-repo/prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
 
   mcp-server:
     environment:
       - CQA_SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.md
     volumes:
-      - ./prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
+      - ../other-repo/prompts/system_prompt.md:/app/prompts/system_prompt.md:ro
 ```
 
 ### 使用 Ollama 本地模型
