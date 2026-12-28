@@ -82,7 +82,7 @@ chainlit run app.py
 
 ### 附件持久化
 
-Chainlit 上传的截图、文本等附件由 `LocalStorageClient` 持久化到容器内 `/app/public/uploads`，并通过 `/public/uploads/<hash>` 访问。`docker-compose.yml` 已为 `code-qa-agent` 挂载命名卷 `uploads-data`，容器重建后仍可访问历史附件；自定义 Compose 部署时需保留该卷挂载：
+Chainlit 上传的截图、文本等附件由 `LocalStorageClient` 持久化到容器内 `/app/public/uploads`，并通过 `/public/uploads/<hash>` 访问。上传 `.zip` 时会在内存中解压并转成 LLM 可读内容：先发送文件清单，再按类型转发文本、图片，并解析 `.xlsx` 与 `.pdf` 文本（解析失败或不支持的格式只保留在清单中）。为避免 zip 炸弹，最多处理前 50 个文件、解压后总计不超过 50MB，单个附件文本超过 10000 字符会截断。`docker-compose.yml` 已为 `code-qa-agent` 挂载命名卷 `uploads-data`，容器重建后仍可访问历史附件；自定义 Compose 部署时需保留该卷挂载：
 
 ```yaml
 services:

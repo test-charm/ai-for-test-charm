@@ -24,20 +24,30 @@ if _coverage_data_file:
 # --- end coverage bootstrap ---
 
 import base64
+import io
 import logging
+import mimetypes
 import time
+import zipfile
 from pathlib import Path
 
 import bcrypt
 import chainlit as cl
 from chainlit.data.sql_alchemy import SQLAlchemyDataLayer
 from chainlit.data.utils import queue_until_user_message
+from openpyxl import load_workbook
+from pypdf import PdfReader
 
 from agent import create_agent
 from config import settings
 from storage import LocalStorageClient
 
 logger = logging.getLogger(__name__)
+
+MAX_ZIP_ENTRIES = 50
+MAX_ZIP_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_ATTACHMENT_TEXT_CHARS = 10000
+MAX_XLSX_ROWS = 200
 
 if not settings.auth_users:
     logger.warning(
@@ -55,10 +65,116 @@ def _preview_text(text: str, limit: int = 200) -> str:
     return compact[:limit] + "..."
 
 
+def _clip_text(text: str) -> str:
+    if len(text) <= MAX_ATTACHMENT_TEXT_CHARS:
+        return text
+    return text[:MAX_ATTACHMENT_TEXT_CHARS] + "\n... (truncated)"
+
+
+def _decode_zip_name(info: zipfile.ZipInfo) -> str:
+    try:
+        return info.filename.encode("cp437").decode("gbk")
+    except UnicodeError:
+        return info.filename
+
+
+def _extract_xlsx_text(data: bytes) -> str:
+    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    lines: list[str] = []
+    try:
+        for sheet in workbook.worksheets:
+            lines.append(f"Sheet: {sheet.title}")
+            for index, row in enumerate(sheet.iter_rows(values_only=True), start=1):
+                if index > MAX_XLSX_ROWS:
+                    lines.append(f"... (truncated after {MAX_XLSX_ROWS} rows)")
+                    break
+                if any(cell is not None for cell in row):
+                    lines.append("\t".join("" if cell is None else str(cell) for cell in row))
+    finally:
+        workbook.close()
+    return "\n".join(lines)
+
+
+def _extract_pdf_text(data: bytes) -> str:
+    reader = PdfReader(io.BytesIO(data))
+    return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+
+
+def _zip_attachments(name: str, data: bytes) -> list[dict]:
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        return [
+            {
+                "name": name,
+                "mime": "text/plain",
+                "text": f"无法解压压缩包 {name}：不是有效的 zip 文件",
+            }
+        ]
+
+    manifest: list[str] = []
+    attachments: list[dict] = []
+    with archive:
+        files = [info for info in archive.infolist() if not info.is_dir()]
+        header = f"压缩包 {name} 内容清单"
+        if len(files) > MAX_ZIP_ENTRIES:
+            header += f"（共 {len(files)} 个条目，仅处理前 {MAX_ZIP_ENTRIES} 个）"
+        manifest.append(header + ":")
+
+        total = 0
+        for index, info in enumerate(files):
+            if index >= MAX_ZIP_ENTRIES:
+                break
+            entry_name = _decode_zip_name(info)
+            size = info.file_size
+            display_name = f"{name}/{entry_name}"
+            if total + size > MAX_ZIP_UNCOMPRESSED_BYTES:
+                manifest.append(f"- {entry_name} ({size} bytes): 跳过（超过解压大小上限）")
+                continue
+            total += size
+
+            mime = mimetypes.guess_type(entry_name)[0] or "application/octet-stream"
+            raw = archive.read(info)
+            if mime.startswith("image/"):
+                manifest.append(f"- {entry_name} ({size} bytes): 图片")
+                attachments.append({"mime": mime, "data": base64.b64encode(raw).decode("ascii")})
+            elif entry_name.lower().endswith(".xlsx"):
+                try:
+                    text = _extract_xlsx_text(raw)
+                except Exception:
+                    manifest.append(f"- {entry_name} ({size} bytes): Excel（解析失败）")
+                    continue
+                manifest.append(f"- {entry_name} ({size} bytes): Excel")
+                attachments.append({"name": display_name, "mime": mime, "text": _clip_text(text)})
+            elif entry_name.lower().endswith(".pdf"):
+                try:
+                    text = _extract_pdf_text(raw)
+                except Exception:
+                    manifest.append(f"- {entry_name} ({size} bytes): PDF（解析失败）")
+                    continue
+                manifest.append(f"- {entry_name} ({size} bytes): PDF")
+                attachments.append({"name": display_name, "mime": mime, "text": _clip_text(text)})
+            elif mime.startswith("text/"):
+                manifest.append(f"- {entry_name} ({size} bytes): 文本")
+                text = _clip_text(raw.decode("utf-8", errors="replace"))
+                attachments.append({"name": display_name, "mime": mime, "text": text})
+            else:
+                manifest.append(f"- {entry_name} ({size} bytes): 未支持的文件类型")
+
+    return [{"name": name, "mime": "text/plain", "text": "\n".join(manifest)}] + attachments
+
+
 def _load_attachments(elements) -> list[dict]:
     attachments = []
     for element in elements:
-        if element.mime.startswith("image/"):
+        is_zip = (
+            element.mime in ("application/zip", "application/x-zip-compressed")
+            or element.name.lower().endswith(".zip")
+        )
+        if is_zip:
+            zip_data = Path(element.path).read_bytes()
+            attachments.extend(_zip_attachments(element.name, zip_data))
+        elif element.mime.startswith("image/"):
             data = base64.b64encode(Path(element.path).read_bytes()).decode("ascii")
             attachments.append({"mime": element.mime, "data": data})
         elif element.mime.startswith("text/"):

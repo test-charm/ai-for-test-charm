@@ -15,7 +15,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.testcharm.cucumber.restful.RestfulStep;
 import org.testcharm.cucumber.restful.extensions.PathVariableReplacement;
 import org.testcharm.dal.runtime.ProxyObject;
+import org.testcharm.e2e.attachment.UploadedFile;
+import org.testcharm.e2e.attachment.UploadedFiles;
 import org.testcharm.jfactory.JFactory;
+import org.testcharm.jfactory.cucumber.JData;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -42,6 +45,9 @@ public class SocketIOSteps {
 
     @Autowired
     private SocketIOClient client;
+
+    @Autowired
+    private JFactory jFactory;
 
     @当("连接 Socket.IO:")
     public void connect(String authJson) throws Exception {
@@ -259,6 +265,32 @@ public class SocketIOSteps {
 
     @当("用户发送带图片附件的消息{string}，图片文字为{string}")
     public void 用户发送带图片附件的消息(String message, String imageText) throws Exception {
+        startConversationAndSendAttachments(message, List.of(
+                new Attachment("screenshot.png", "image/png", ImageProducer.createImageWithText(imageText))));
+    }
+
+    @当("用户发送带压缩包附件的消息{string}:")
+    public void 用户发送带压缩包附件的消息(String message, JData.DocData docData) throws Exception {
+        startConversationAndSendAttachments(message, toAttachments(docData));
+    }
+
+    @当("用户发送带损坏压缩包附件的消息{string}:")
+    public void 用户发送带损坏压缩包附件的消息(String message, JData.DocData docData) throws Exception {
+        startConversationAndSendAttachments(message, toAttachments(docData));
+    }
+
+    private List<Attachment> toAttachments(JData.DocData docData) {
+        UploadedFiles files = jFactory.useDAL().create("UploadedFilesSpec", docData.expression());
+        return files.getAttachments().stream()
+                .map(this::toAttachment)
+                .toList();
+    }
+
+    private Attachment toAttachment(UploadedFile file) {
+        return new Attachment(file.getName(), file.getMime(), file.binary());
+    }
+
+    private void startConversationAndSendAttachments(String message, List<Attachment> attachments) throws Exception {
         restfulStep.postInJson("/set-session-cookie", """
                   {
                     "session_id": "${session-id}"
@@ -278,8 +310,7 @@ public class SocketIOSteps {
                   }
                 """);
         emitEvent("connection_successful");
-        sendMessageWithAttachments(message, List.of(
-                new Attachment("screenshot.png", "image/png", ImageProducer.createImageWithText(imageText))));
+        sendMessageWithAttachments(message, attachments);
     }
 
     @当("用户继续发送带文本附件的消息{string}")

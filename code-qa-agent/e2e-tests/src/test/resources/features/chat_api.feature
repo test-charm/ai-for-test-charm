@@ -1879,6 +1879,1008 @@
       }]
       """
 
+  场景: zip中包含文本文件时解压并发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里有什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        mime: 'application/zip'
+        entries: [{
+          name: '子目录/'
+          directory: true
+        } {
+          name: '说明.txt'
+          content: '压缩包内的文本内容'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里有什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - 说明.txt (27 bytes): 文本
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text: 'Attached file archive.zip/说明.txt: 压缩包内的文本内容'
+          }
+        }
+      }]
+      """
+
+  场景: zip中包含图片时解压并发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的图片是什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: '截图.png'
+          imageText: 'ZIP OCR CHECK'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的图片是什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - 截图.png (5137 bytes): 图片
+                  ```
+          }
+          messages[1].content[2]: {
+            type: image_url
+            image_url.url.ocr: 'ZIP OCR CHECK'
+          }
+        }
+      }]
+      """
+
+  场景: zip中包含Excel时解压并解析发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的Excel有什么内容":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: '中文模版.xlsx'
+          sheets: [{
+            name: '订单'
+            rows: | A      | B        |
+                  | 订单号 | 备注     |
+                  | A001   | 测试订单 |
+                  | A001   | ''       |
+                  | ''     | ''       |
+          } {
+            name: '备注'
+            rows: | A    |
+                  | A001 |
+          }]
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的Excel有什么内容'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - 中文模版.xlsx (3818 bytes): Excel
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text= ```
+                  Attached file archive.zip/中文模版.xlsx: Sheet: 订单
+                  订单号	备注
+                  A001	测试订单
+                  A001	
+                  Sheet: 备注
+                  A001
+                  ```
+          }
+        }
+      } {
+        body.json: {
+          messages[1].content[2]: {
+            type: text
+            text= ```
+                  Attached file archive.zip/中文模版.xlsx: Sheet: 订单
+                  订单号	备注
+                  A001	测试订单
+                  A001	
+                  Sheet: 备注
+                  A001
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip中Excel超过200行时截断解析内容
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的Excel有多少行":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: '超长模版.xlsx'
+          sheets: [{
+            name: '订单'
+            rows: | A      | B        |
+                  | 订单号 | 备注     |
+                  | A001   | 测试订单 |
+          }]
+          extraRows: {
+            sheet: 订单
+            column: A
+            value: A001
+            count: 201
+          }
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的Excel有多少行'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - 超长模版.xlsx (4455 bytes): Excel
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text::should.endsWith: '... (truncated after 200 rows)'
+          }
+        }
+      }]
+      """
+
+  场景: zip中包含PDF时解压并提取文本发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的PDF写了什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'report.pdf'
+          lines: [ 'ZIP PDF CONTENT' ]
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的PDF写了什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - report.pdf (840 bytes): PDF
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text: 'Attached file archive.zip/report.pdf: ZIP PDF CONTENT'
+          }
+        }
+      }]
+      """
+
+  场景: zip中包含不支持的文件类型时只记录在清单中
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里有什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'data.bin'
+          content: 'abc'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里有什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - data.bin (3 bytes): 未支持的文件类型
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip中包含超过解压大小上限的文件时跳过
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里有什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'huge.txt'
+          content: 'a' * 52428801
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里有什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - huge.txt (52428801 bytes): 跳过（超过解压大小上限）
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip中Excel解析失败时只记录在清单中
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的Excel是什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'broken.xlsx'
+          content: 'not excel'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的Excel是什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - broken.xlsx (9 bytes): Excel（解析失败）
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip中PDF解析失败时只记录在清单中
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的PDF是什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'broken.pdf'
+          content: 'not pdf'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的PDF是什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - broken.pdf (7 bytes): PDF（解析失败）
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip中文本内容过长时截断后发送给LLM
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里的长文本是什么":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        entries: [{
+          name: 'long.txt'
+          content: 'x' * 10001
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里的长文本是什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单:
+                  - long.txt (10001 bytes): 文本
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text::should.endsWith: '... (truncated)'
+          }
+        }
+      }]
+      """
+
+  场景: zip条目超过上限时只处理前50个
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里有多少文件":
+      """
+      attachments: [{
+        name: 'archive.zip'
+        padEntries: {
+          prefix: 'f'
+          suffix: '.bin'
+          count: 60
+          text: 'a'
+        }
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里有多少文件'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file archive.zip: 压缩包 archive.zip 内容清单（共 60 个条目，仅处理前 50 个）:
+                  - f01.bin (1 bytes): 未支持的文件类型
+                  - f02.bin (1 bytes): 未支持的文件类型
+                  - f03.bin (1 bytes): 未支持的文件类型
+                  - f04.bin (1 bytes): 未支持的文件类型
+                  - f05.bin (1 bytes): 未支持的文件类型
+                  - f06.bin (1 bytes): 未支持的文件类型
+                  - f07.bin (1 bytes): 未支持的文件类型
+                  - f08.bin (1 bytes): 未支持的文件类型
+                  - f09.bin (1 bytes): 未支持的文件类型
+                  - f10.bin (1 bytes): 未支持的文件类型
+                  - f11.bin (1 bytes): 未支持的文件类型
+                  - f12.bin (1 bytes): 未支持的文件类型
+                  - f13.bin (1 bytes): 未支持的文件类型
+                  - f14.bin (1 bytes): 未支持的文件类型
+                  - f15.bin (1 bytes): 未支持的文件类型
+                  - f16.bin (1 bytes): 未支持的文件类型
+                  - f17.bin (1 bytes): 未支持的文件类型
+                  - f18.bin (1 bytes): 未支持的文件类型
+                  - f19.bin (1 bytes): 未支持的文件类型
+                  - f20.bin (1 bytes): 未支持的文件类型
+                  - f21.bin (1 bytes): 未支持的文件类型
+                  - f22.bin (1 bytes): 未支持的文件类型
+                  - f23.bin (1 bytes): 未支持的文件类型
+                  - f24.bin (1 bytes): 未支持的文件类型
+                  - f25.bin (1 bytes): 未支持的文件类型
+                  - f26.bin (1 bytes): 未支持的文件类型
+                  - f27.bin (1 bytes): 未支持的文件类型
+                  - f28.bin (1 bytes): 未支持的文件类型
+                  - f29.bin (1 bytes): 未支持的文件类型
+                  - f30.bin (1 bytes): 未支持的文件类型
+                  - f31.bin (1 bytes): 未支持的文件类型
+                  - f32.bin (1 bytes): 未支持的文件类型
+                  - f33.bin (1 bytes): 未支持的文件类型
+                  - f34.bin (1 bytes): 未支持的文件类型
+                  - f35.bin (1 bytes): 未支持的文件类型
+                  - f36.bin (1 bytes): 未支持的文件类型
+                  - f37.bin (1 bytes): 未支持的文件类型
+                  - f38.bin (1 bytes): 未支持的文件类型
+                  - f39.bin (1 bytes): 未支持的文件类型
+                  - f40.bin (1 bytes): 未支持的文件类型
+                  - f41.bin (1 bytes): 未支持的文件类型
+                  - f42.bin (1 bytes): 未支持的文件类型
+                  - f43.bin (1 bytes): 未支持的文件类型
+                  - f44.bin (1 bytes): 未支持的文件类型
+                  - f45.bin (1 bytes): 未支持的文件类型
+                  - f46.bin (1 bytes): 未支持的文件类型
+                  - f47.bin (1 bytes): 未支持的文件类型
+                  - f48.bin (1 bytes): 未支持的文件类型
+                  - f49.bin (1 bytes): 未支持的文件类型
+                  - f50.bin (1 bytes): 未支持的文件类型
+                  ```
+          }
+        }
+      }]
+      """
+
+  场景: zip使用GBK编码时正确解码中文文件名
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '我已读取压缩包内容。'
+          }
+        }]
+      }
+      """
+    当用户发送带压缩包附件的消息"压缩包里有什么":
+      """
+      attachments: [{
+        name: 'legacy.zip'
+        encoding: GBK
+        entries: [{
+          name: '旧文件.txt'
+          content: 'GBK文件名内容'
+        }]
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       我已读取压缩包内容。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[0]: {
+            type: text
+            text::should.endsWith: 'Now answer my question: 压缩包里有什么'
+          }
+          messages[1].content[1]: {
+            type: text
+            text= ```
+                  Attached file legacy.zip: 压缩包 legacy.zip 内容清单:
+                  - 旧文件.txt (18 bytes): 文本
+                  ```
+          }
+          messages[1].content[2]: {
+            type: text
+            text: 'Attached file legacy.zip/旧文件.txt: GBK文件名内容'
+          }
+        }
+      }]
+      """
+
+  场景: 带损坏zip附件时向LLM说明无法解压
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body(LlmResponse): {
+        choices: [{
+          finishReason: 'tool_calls'
+          message: {
+            toolCalls!: [{
+              function(ListDirectory): { ... }
+            }]
+          }
+        }]
+      }
+      ---
+      body(LlmResponse): {
+        choices: [{
+          message: {
+            content: '无法解压该压缩包。'
+          }
+        }]
+      }
+      """
+    当用户发送带损坏压缩包附件的消息"坏压缩包里有什么":
+      """
+      attachments: [{
+        name: 'broken.zip'
+        mime: 'application/octet-stream'
+        raw: 'not a zip'
+      }]
+      """
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       无法解压该压缩包。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+        body.json: {
+          messages[1].content[1]: {
+            type: text
+            text: 'Attached file broken.zip: 无法解压压缩包 broken.zip：不是有效的 zip 文件'
+          }
+        }
+      }]
+      """
+
   @deepseek-model
   场景: DeepSeek模型带图片附件时保留多模态内容
     假如Mock API:
