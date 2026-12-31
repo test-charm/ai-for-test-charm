@@ -61,20 +61,23 @@ MCP Server ──→ CodeQAAgent.ask() [non-streaming]
 | `noauth` | mock-gpt | required（`CQA_AUTH_USERS={}`，验证无密码认证模式） |
 | `deepseek` | mock-deepseek-chat | auto |
 | `anthropic` | mock-claude | any |
+| `mcp-client` | mock-gpt | required（`CQA_MCP_SERVERS`，远程 MCP 工具 + mock MCP server） |
 
 ```bash
 cd e2e-tests
 # 按 profile 启动 → 运行测试 → 切换前先 down 上一个
 docker compose --profile default up -d --build --wait
-./gradlew cucumber -Ptags='not @deepseek-model and not @anthropic-provider and not @no-auth'
+./gradlew cucumber -Ptags='not @deepseek-model and not @anthropic-provider and not @no-auth and not @custom-prompt and not @mcp-client'
 docker compose --profile default down
 docker compose --profile noauth up -d --build --wait
 ./gradlew cucumber -Ptags='@no-auth'
 docker compose --profile deepseek up -d --build --wait
 ./gradlew cucumber -Ptags='@deepseek-model'
+docker compose --profile mcp-client up -d --build --wait
+./gradlew cucumber -Ptags='@mcp-client'
 ```
 
-`run-all-tests.sh` 会依次跑 default / noauth / deepseek / anthropic 四个 profile。
+`run-all-tests.sh` 会依次跑 default / custom-prompt / noauth / deepseek / anthropic / mcp-client 六个 profile。
 
 ### 覆盖率数据
 

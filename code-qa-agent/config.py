@@ -1,4 +1,15 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 from pydantic_settings import BaseSettings
+
+
+class McpServerSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["remote"] = "remote"
+    url: str
+    allowed_tools: list[str] | None = None
 
 
 class Settings(BaseSettings):
@@ -17,6 +28,7 @@ class Settings(BaseSettings):
     max_tool_result_chars: int = 500000
     auth_users: dict[str, str] = {}
     max_iterations: int = 200
+    mcp_servers: dict[str, McpServerSettings] = {}
 
     db_host: str = "localhost"
     db_port: int = 5432

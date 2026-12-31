@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import uuid
@@ -10,12 +11,12 @@ from langchain_anthropic import ChatAnthropic
 from langchain_openai.chat_models import base as openai_chat_base
 
 from config import settings
+from mcp_client import load_mcp_tools
 from tools import list_directory, find_files, grep_code, read_file, get_symbols, get_repo_map
 
 logger = logging.getLogger(__name__)
 
 TOOLS = [list_directory, find_files, grep_code, read_file, get_symbols, get_repo_map]
-TOOLS_MAP: dict[str, Any] = {t.name: t for t in TOOLS}
 
 ProgressCallback = Callable[[int, int, str | None], Awaitable[None]]
 SystemPromptLoader = Callable[[], str]
@@ -195,16 +196,10 @@ def load_system_prompt() -> str:
     return path.read_text(encoding="utf-8").strip()
 
 
-def _execute_tool(name: str, args: dict) -> str:
-    """Execute a tool by name and return its result."""
-    fn = TOOLS_MAP.get(name)
-    if not fn:
-        return f"Unknown tool: {name}"
-    try:
-        result = fn.invoke(args)
-        return str(result)
-    except Exception as e:
-        return f"Tool error ({name}): {e}"
+def _stringify_tool_result(result: Any) -> str:
+    if isinstance(result, list):
+        return "\n".join(block.get("text", "") for block in result)
+    return str(result)
 
 
 def _create_llm():
@@ -259,22 +254,55 @@ class CodeQAAgent:
         self.model = getattr(self.llm, "model_name", None) or getattr(self.llm, "model", None) or settings.llm_model
         self.system_prompt_loader = system_prompt_loader or load_system_prompt
         self.system_prompt_loader()
-        self.llm_with_tools = self.llm.bind_tools(TOOLS)
+        self._tools = list(TOOLS)
+        self._tools_map: dict[str, Any] = {t.name: t for t in self._tools}
+        self._mcp_tools_loaded = False
+        self._mcp_tools_lock: asyncio.Lock | None = None
+        if settings.has_backup_llm:
+            self._backup_llm = _create_backup_llm()
+        self._bind_llms()
+        self.conversations: dict[str, list] = {}
+
+    def _bind_llms(self) -> None:
+        self.llm_with_tools = self.llm.bind_tools(self._tools)
         self.llm_with_required_tool = self.llm.bind_tools(
-            TOOLS,
+            self._tools,
             tool_choice=_required_tool_choice(self.provider, self.model),
         )
         if settings.has_backup_llm:
-            self._backup_llm = _create_backup_llm()
-            self._backup_llm_with_tools = self._backup_llm.bind_tools(TOOLS)
+            self._backup_llm_with_tools = self._backup_llm.bind_tools(self._tools)
             self._backup_llm_with_required_tool = self._backup_llm.bind_tools(
-                TOOLS,
+                self._tools,
                 tool_choice=_required_tool_choice(
                     settings.backup_llm_provider or settings.llm_provider,
                     settings.backup_llm_model,
                 ),
             )
-        self.conversations: dict[str, list] = {}
+
+    async def _ensure_mcp_tools(self) -> None:
+        if self._mcp_tools_lock is None:
+            self._mcp_tools_lock = asyncio.Lock()
+        async with self._mcp_tools_lock:
+            if self._mcp_tools_loaded:
+                return
+            mcp_tools = await load_mcp_tools()
+            self._mcp_tools_loaded = True
+            if not mcp_tools:
+                return
+            self._tools.extend(mcp_tools)
+            self._tools_map.update({t.name: t for t in mcp_tools})
+            self._bind_llms()
+
+    async def _execute_tool(self, name: str, args: dict) -> str:
+        """Execute a tool by name and return its result."""
+        fn = self._tools_map.get(name)
+        if not fn:
+            return f"Unknown tool: {name}"
+        try:
+            result = await fn.ainvoke(args)
+            return _stringify_tool_result(result)
+        except Exception as e:
+            return f"Tool error ({name}): {e}"
 
     def _get_messages(self, thread_id: str) -> list:
         system_prompt = self.system_prompt_loader()
@@ -306,6 +334,7 @@ class CodeQAAgent:
             ("done", None, None)
         """
         messages = self._get_messages(thread_id)
+        await self._ensure_mcp_tools()
         logger.info(
             "Agent request thread=%s provider=%s model=%s question=%r",
             thread_id,
@@ -315,7 +344,7 @@ class CodeQAAgent:
         )
 
         if len(messages) == 1:  # only system prompt — first question
-            tree_result = _execute_tool("list_directory", {"path": ".", "max_depth": 2})
+            tree_result = await self._execute_tool("list_directory", {"path": ".", "max_depth": 2})
             logger.info(
                 "Seeded project tree thread=%s chars=%d",
                 thread_id,
@@ -457,7 +486,7 @@ class CodeQAAgent:
                     tool_name,
                     tool_args_preview,
                 )
-                result = _execute_tool(tool_name, tool_args)
+                result = await self._execute_tool(tool_name, tool_args)
                 max_chars = settings.max_tool_result_chars
                 truncated = result[:max_chars] if len(result) > max_chars else result
                 logger.info(

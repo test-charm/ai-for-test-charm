@@ -32,7 +32,8 @@ find_container() {
     "code-qa-agent-e2e-code-qa-agent-custom-prompt-1" \
     "code-qa-agent-e2e-code-qa-agent-noauth-1" \
     "code-qa-agent-e2e-code-qa-agent-deepseek-1" \
-    "code-qa-agent-e2e-code-qa-agent-anthropic-1"; do
+    "code-qa-agent-e2e-code-qa-agent-anthropic-1" \
+    "code-qa-agent-e2e-code-qa-agent-mcp-client-1"; do
     if docker inspect "$name" --format '{{.State.Running}}' 2>/dev/null | grep -q true; then
       echo "$name"
       return 0

@@ -48,7 +48,7 @@ run_profile() {
 
   # 停掉之前的所有容器
   log_info "Stopping existing containers..."
-  docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
+  docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile mcp-client --profile eval down --remove-orphans 2>/dev/null || true
 
   # 启动当前 profile
   log_info "Starting $profile containers..."
@@ -68,7 +68,7 @@ run_profile() {
 
 # ─── 1. default profile ───
 run_profile "default" \
-  "not @deepseek-model and not @anthropic-provider and not @no-auth and not @custom-prompt" \
+  "not @deepseek-model and not @anthropic-provider and not @no-auth and not @custom-prompt and not @mcp-client" \
   "mock-gpt / tool_choice=required"
 
 # ─── 2. custom-prompt profile ───
@@ -91,7 +91,12 @@ run_profile "anthropic" \
   "@anthropic-provider" \
   "mock-claude / tool_choice=any"
 
-# ─── 6. collect coverage ───
+# ─── 6. mcp-client profile ───
+run_profile "mcp-client" \
+  "@mcp-client" \
+  "CQA_MCP_SERVERS remote MCP tools"
+
+# ─── 7. collect coverage ───
 log_section "Collecting Coverage"
 if [ -x "$SCRIPT_DIR/collect-coverage.sh" ]; then
   "$SCRIPT_DIR/collect-coverage.sh"
@@ -101,7 +106,7 @@ fi
 
 # ─── 7. stop all containers ───
 log_info "Stopping all containers..."
-docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile eval down --remove-orphans 2>/dev/null || true
+docker compose --profile default --profile custom-prompt --profile noauth --profile deepseek --profile anthropic --profile mcp-client --profile eval down --remove-orphans 2>/dev/null || true
 
 # ─── 8. summary ───
 echo

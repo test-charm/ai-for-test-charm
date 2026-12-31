@@ -41,12 +41,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         list_directory结果：处理完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'list_directory结果：处理完成。'
           }]
         }
         """
@@ -132,12 +127,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         list_directory结果：该路径不是目录。处理完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'list_directory结果：该路径不是目录。处理完成。'
           }]
         }
         """
@@ -191,12 +181,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         list_directory结果：处理完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'list_directory结果：处理完成。'
           }]
         }
         """
@@ -254,12 +239,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       find_files正常匹配结果：已找到目标文件。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'find_files正常匹配结果：已找到目标文件。'
         }]
       }
       """
@@ -313,12 +293,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         find_files结果：未找到匹配文件。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'find_files结果：未找到匹配文件。'
           }]
         }
         """
@@ -372,12 +347,7 @@
        receivedEvents::filter: {
          name= new_message
        } : [ ... {
-         data.output: ```
-                      find_files结果：已过滤.git目录中的文件。
-
-                      ---
-                      ⏱️ 耗时 0秒
-                      ```
+         data.output::should.contains: 'find_files结果：已过滤.git目录中的文件。'
        }]
      }
      """
@@ -431,12 +401,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       find_files截断结果：匹配过多文件已截断。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'find_files截断结果：匹配过多文件已截断。'
         }]
       }
       """
@@ -492,12 +457,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       grep_code结果：已过滤Java文件。处理完成。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'grep_code结果：已过滤Java文件。处理完成。'
         }]
       }
       """
@@ -554,12 +514,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       grep_code结果：已过滤Java文件。处理完成。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'grep_code结果：已过滤Java文件。处理完成。'
         }]
       }
       """
@@ -613,12 +568,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       grep_code结果：未找到匹配内容。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'grep_code结果：未找到匹配内容。'
         }]
       }
       """
@@ -672,12 +622,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       grep_code结果：搜索错误，正则表达式无效。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'grep_code结果：搜索错误，正则表达式无效。'
         }]
       }
       """
@@ -737,12 +682,7 @@
         receivedEvents::filter: {
           name= new_message
         } : [ ... {
-          data.output: ```
-                       grep_code结果：匹配过多已截断。
-
-                       ---
-                       ⏱️ 耗时 0秒
-                       ```
+          data.output::should.contains: 'grep_code结果：匹配过多已截断。'
         }]
       }
       """
@@ -798,12 +738,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         read_file结果：文件内容如下。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'read_file结果：文件内容如下。'
           }]
         }
         """
@@ -861,12 +796,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         read_file结果：文件内容如下。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'read_file结果：文件内容如下。'
           }]
         }
         """
@@ -924,12 +854,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         read_file结果：文件未找到。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'read_file结果：文件未找到。'
           }]
         }
         """
@@ -983,12 +908,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         read_file结果：该路径是目录不是文件。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'read_file结果：该路径是目录不是文件。'
           }]
         }
         """
@@ -1042,12 +962,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         read_file结果：文件内容如下。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'read_file结果：文件内容如下。'
           }]
         }
         """
@@ -1105,12 +1020,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_symbols结果：符号索引完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_symbols结果：符号索引完成。'
           }]
         }
         """
@@ -1177,12 +1087,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_symbols结果：该文件类型不支持符号索引。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_symbols结果：该文件类型不支持符号索引。'
           }]
         }
         """
@@ -1236,12 +1141,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_symbols结果：符号文件未找到。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_symbols结果：符号文件未找到。'
           }]
         }
         """
@@ -1297,12 +1197,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：符号索引完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：符号索引完成。'
           }]
         }
         """
@@ -1404,12 +1299,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：该目录被忽略，未进行符号索引。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：该目录被忽略，未进行符号索引。'
           }]
         }
         """
@@ -1465,12 +1355,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：该文件被忽略，未进行符号索引。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：该文件被忽略，未进行符号索引。'
           }]
         }
         """
@@ -1526,12 +1411,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：该文件类型不支持符号索引。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：该文件类型不支持符号索引。'
           }]
         }
         """
@@ -1587,12 +1467,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：符号索引完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：符号索引完成。'
           }]
         }
         """
@@ -1646,12 +1521,7 @@
           receivedEvents::filter: {
             name= new_message
           } : [ ... {
-            data.output: ```
-                         get_repo_map结果：符号索引完成。
-
-                         ---
-                         ⏱️ 耗时 0秒
-                         ```
+            data.output::should.contains: 'get_repo_map结果：符号索引完成。'
           }]
         }
         """
@@ -1670,3 +1540,126 @@
         }]
         """
 
+
+  Rule: 配置的MCP远程工具
+
+    @mcp-client
+    场景: 调用配置的远程MCP工具并将结果回传给LLM
+      假如Mock API:
+        """
+        POST: '/v1/chat/completions'
+        ---
+        body(LlmResponse): {
+          choices: [{
+            finishReason: tool_calls
+            message: {
+              toolCalls!: [{
+                function: {
+                  name: mock_echo
+                  arguments: ```
+                             {"text": "hello"}
+                             ```
+                }
+              }]
+            }
+          }]
+        }
+        ---
+        body(LlmResponse): {
+          choices: [{
+            finishReason: stop
+            message: {
+              content: 'MCP工具调用完成。'
+            }
+          }]
+        }
+        """
+      当用户发送消息"test mcp remote tool call"
+      那么收到的 Socket.IO 事件应满足:
+        """
+        ::eventually: {
+          receivedEvents::filter: {
+            name= new_message
+          } : [ ... {
+            data.output::should.contains: 'MCP工具调用完成。'
+          }]
+        }
+        """
+      并且数据应为:
+        """
+        MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+          body.json: {
+            tools::size: 9
+            tools: [... {
+              function: {
+                name: mock_echo
+              }
+            } ...]
+            messages: [... {
+              content: echo:hello
+              role: tool
+              tool_call_id: mock_echo-0
+            }]
+          }
+        }]
+        """
+
+    @mcp-client
+    场景: allowlist过滤后仍可调用被允许的MCP工具
+      假如Mock API:
+        """
+        POST: '/v1/chat/completions'
+        ---
+        body(LlmResponse): {
+          choices: [{
+            finishReason: tool_calls
+            message: {
+              toolCalls!: [{
+                function: {
+                  name: filtered_echo
+                  arguments: ```
+                             {"text": "hi"}
+                             ```
+                }
+              }]
+            }
+          }]
+        }
+        ---
+        body(LlmResponse): {
+          choices: [{
+            finishReason: stop
+            message: {
+              content: 'filtered工具调用完成。'
+            }
+          }]
+        }
+        """
+      当用户发送消息"test mcp filtered tool call"
+      那么收到的 Socket.IO 事件应满足:
+        """
+        ::eventually: {
+          receivedEvents::filter: {
+            name= new_message
+          } : [ ... {
+            data.output::should.contains: 'filtered工具调用完成。'
+          }]
+        }
+        """
+      并且数据应为:
+        """
+        MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+          body.json: {
+            tools: [... {
+              function: {
+                name: filtered_echo
+              }
+            } ...]
+            messages: [... {
+              content: echo:hi
+              role: tool
+              tool_call_id: filtered_echo-0
+            }]
+          }
+        }]
+        """

@@ -76,6 +76,7 @@ chainlit run app.py
 | `SYSTEM_PROMPT_PATH` | `./system_prompt.md` | Docker Compose 宿主机提示词文件路径；支持绝对路径或相对 compose 文件的 `..` 路径，挂载到容器 `/app/prompts/system_prompt.md` |
 | `CQA_SYSTEM_PROMPT_PATH` | `system_prompt.md` | 应用读取的系统提示词**容器内路径**；相对路径基于应用目录（`/app`），文件不存在时启动失败 |
 | `CQA_AUTH_USERS` | `{}` | 网页登录账号 `{"用户名":"bcrypt hash"}`；为空则不校验密码 |
+| `CQA_MCP_SERVERS` | `{}` | 外部远程 MCP 服务配置 JSON，如 `{"dgate":{"type":"remote","url":"https://..."}}`；单个服务可加 `"allowed_tools":["tool1"]` 过滤工具 |
 | `CHAINLIT_AUTH_SECRET` | — | JWT 签名密钥，启用登录时必填 |
 
 系统提示词不再写死在代码里，默认读取应用目录下的 `system_prompt.md`，可通过 `CQA_SYSTEM_PROMPT_PATH` 指定其他文件。Chainlit UI 和 MCP Server 都会在启动阶段校验文件可读，并在**每次提问前**重新读取该文件，因此后续只需要修改该 Markdown 文件即可调整问答约束；路径或文件配置错误时服务会在启动时直接失败。
