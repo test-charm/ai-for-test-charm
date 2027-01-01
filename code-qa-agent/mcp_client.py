@@ -12,10 +12,12 @@ async def load_mcp_tools() -> list[BaseTool]:
     if not settings.mcp_servers:
         return []
 
-    connections = {
-        name: {"transport": "streamable_http", "url": server.url}
-        for name, server in settings.mcp_servers.items()
-    }
+    connections = {}
+    for name, server in settings.mcp_servers.items():
+        connection = {"transport": "streamable_http", "url": server.url}
+        if server.headers is not None:
+            connection["headers"] = server.headers
+        connections[name] = connection
     client = MultiServerMCPClient(connections, tool_name_prefix=True)
     tools: list[BaseTool] = []
     for name, server in settings.mcp_servers.items():

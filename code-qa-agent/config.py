@@ -9,6 +9,7 @@ class McpServerSettings(BaseModel):
 
     type: Literal["remote"] = "remote"
     url: str
+    headers: dict[str, str] | None = None
     allowed_tools: list[str] | None = None
 
 

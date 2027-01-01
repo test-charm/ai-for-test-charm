@@ -14,26 +14,6 @@ services:
       MOCKSERVER_LOG_LEVEL: INFO
     restart: unless-stopped
 
-  mock-mcp:
-    <<: *e2e-image
-    profiles: ["mcp-client"]
-    init: true
-    working_dir: /app
-    command: ["/bin/sh", "/app/e2e-tests/bootstrap-python.sh", "python", "/app/e2e-tests/mock_mcp_server.py"]
-    ports:
-      - "18100:8100"
-    volumes:
-      - ..:/app
-      - code-qa-agent-venv:/opt/venv
-    environment:
-      PYTHONUNBUFFERED: "1"
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import socket; s = socket.create_connection(('127.0.0.1', 8100), 5); s.close()\""]
-      interval: 2s
-      timeout: 2s
-      retries: 30
-    restart: unless-stopped
-
   ocr:
     image: hertzg/tesseract-server
     ports:
@@ -141,7 +121,7 @@ services:
       CQA_BACKUP_LLM_API_KEY: mock-backup-key
       CQA_BACKUP_LLM_BASE_URL: http://mock-server:1080/v1
       CQA_WORKSPACE_PATH: /workspace
-      CQA_MCP_SERVERS: '{"mock":{"type":"remote","url":"http://mock-mcp:8100/mcp"},"filtered":{"type":"remote","url":"http://mock-mcp:8100/mcp","allowed_tools":["echo"]},"broken":{"type":"remote","url":"http://127.0.0.1:9/mcp"}}'
+      CQA_MCP_SERVERS: '{"mock":{"type":"remote","url":"http://mock-server:1080/mcp","headers":{"Authorization":"Bearer mock-token"}},"filtered":{"type":"remote","url":"http://mock-server:1080/mcp","headers":{"Authorization":"Bearer filtered-token"},"allowed_tools":["echo"]},"broken":{"type":"remote","url":"http://127.0.0.1:9/mcp"}}'
       # bcrypt hash of "test-password"; $$ escapes Compose interpolation
       CQA_AUTH_USERS: '{"joseph":"$$2b$$12$$sy/73tE06W4E0Gu/2KOm/u/p1SSzKt55Ql8MLi1cT2XQxJP8keF8i"}'
       CQA_DB_HOST: postgres
@@ -153,8 +133,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      mock-mcp:
-        condition: service_healthy
+      mock-server:
+        condition: service_started
     healthcheck:
       test:
         [

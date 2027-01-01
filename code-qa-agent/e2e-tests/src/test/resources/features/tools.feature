@@ -1547,6 +1547,67 @@
     场景: 调用配置的远程MCP工具并将结果回传给LLM
       假如Mock API:
         """
+        POST[/mcp]: {
+          method: initialize
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"mock-mcp","version":"1.0.0"}}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: 'notifications/initialized'
+        }
+        ---
+        code: 202
+        body: ''
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/list
+          id: 1
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"echo","description":"Echo the given text with a prefix.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}},{"name":"hidden","description":"Tool excluded by allowlist in e2e config.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/list
+          id: 2
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"echo","description":"Echo the given text with a prefix.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}},{"name":"hidden","description":"Tool excluded by allowlist in e2e config.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/call
+          params: {
+            name: echo
+            arguments: {
+              text: hello
+            }
+          }
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"echo:hello"}],"isError":false}}
+              ```
+        """
+      假如Mock API:
+        """
         POST: '/v1/chat/completions'
         ---
         body(LlmResponse): {
@@ -1587,25 +1648,103 @@
         """
       并且数据应为:
         """
-        MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
-          body.json: {
-            tools::size: 9
-            tools: [... {
-              function: {
-                name: mock_echo
+        : {
+          MockApi::filter: { POST: '/v1/chat/completions' } : [ ... {
+            body.json: {
+              tools::size: 9
+              tools: [... {
+                function: {
+                  name: mock_echo
+                }
+              } ...]
+              messages: [... {
+                content: echo:hello
+                role: tool
+                tool_call_id: mock_echo-0
+              }]
+            }
+          }]
+
+          MockApi::filter: { POST: '/mcp' } : [ ... {
+            headers: {
+              Authorization: 'Bearer mock-token'
+            }
+            body.json: {
+              method: tools/call
+              params: {
+                name: echo
+                arguments: {
+                  text: hello
+                }
               }
-            } ...]
-            messages: [... {
-              content: echo:hello
-              role: tool
-              tool_call_id: mock_echo-0
-            }]
-          }
-        }]
+            }
+          } ... ]
+        }
         """
 
     @mcp-client
     场景: allowlist过滤后仍可调用被允许的MCP工具
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: initialize
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"mock-mcp","version":"1.0.0"}}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: 'notifications/initialized'
+        }
+        ---
+        code: 202
+        body: ''
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/list
+          id: 1
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"echo","description":"Echo the given text with a prefix.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}},{"name":"hidden","description":"Tool excluded by allowlist in e2e config.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/list
+          id: 2
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"echo","description":"Echo the given text with a prefix.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}},{"name":"hidden","description":"Tool excluded by allowlist in e2e config.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}}
+              ```
+        """
+      假如Mock API:
+        """
+        POST[/mcp]: {
+          method: tools/call
+          params: {
+            name: echo
+            arguments: {
+              text: hi
+            }
+          }
+        }
+        ---
+        code: 200
+        body: ```
+              {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"echo:hi"}],"isError":false}}
+              ```
+        """
       假如Mock API:
         """
         POST: '/v1/chat/completions'
@@ -1662,4 +1801,32 @@
             }]
           }
         }]
+        """
+      并且数据应为:
+        """
+        : {
+          MockApi::filter: { POST: '/mcp' } : [ ... {
+            headers: {
+              Authorization: 'Bearer filtered-token'
+            }
+            body.json: {
+              method: tools/call
+              params: {
+                name: echo
+                arguments: {
+                  text: hi
+                }
+              }
+            }
+          } ... ]
+
+          MockApi::filter: { POST: '/mcp' } : [ ... {
+            headers: {
+              Authorization: 'Bearer filtered-token'
+            }
+            body.json: {
+              method: tools/list
+            }
+          } ... ]
+        }
         """
