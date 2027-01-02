@@ -21,3 +21,6 @@ build/
 e2e-tests/coverage-output/
 .coverage
 public/uploads/
+.coverage
+.coverage.*
+*.coverage
