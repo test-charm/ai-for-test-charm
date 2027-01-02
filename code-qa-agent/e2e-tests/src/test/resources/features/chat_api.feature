@@ -1102,6 +1102,85 @@
       """
 
   @deepseek-model
+  场景: DeepSeek模型响应缺少reasoning_content时不传回该字段
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      body: ```
+            {
+              "created": 1752050400,
+              "choices": [
+                {
+                  "finish_reason": "tool_calls",
+                  "message": {
+                    "role": "assistant",
+                    "tool_calls": [
+                      {
+                        "id": "call_1",
+                        "function": {
+                          "name": "list_directory",
+                          "arguments": "{\"path\": \".\", \"max_depth\": 1}"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            ```
+      ---
+      body: ```
+            {
+              "created": 1752050401,
+              "choices": [
+                {
+                  "finish_reason": "stop",
+                  "message": {
+                    "role": "assistant",
+                    "content": "没有reasoning_content的deepseek回复。"
+                  }
+                }
+              ]
+            }
+            ```
+      """
+    当用户发送消息"hello deepseek without reasoning"
+    那么收到的 Socket.IO 事件应满足:
+      """
+      ::eventually: {
+        receivedEvents::filter: {
+          name= new_message
+        } : [ ... {
+          data.output= ```
+                       没有reasoning_content的deepseek回复。
+
+                       ---
+                       ⏱️ 耗时 0秒
+                       ```
+        } ... ]
+      }
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } : [{
+        body.json: {
+          model: mock-deepseek-chat
+          tool_choice: auto
+        }
+      } {
+        body.json: {
+          model: mock-deepseek-chat
+          tool_choice: null
+          messages[2]: {
+            role: assistant
+            reasoning_content: null
+          }
+        }
+      }]
+      """
+
+  @deepseek-model
   场景: DeepSeek模型请求携带x-opencode-session会话头
     假如Mock API:
       """

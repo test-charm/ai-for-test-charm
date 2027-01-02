@@ -13,9 +13,7 @@ if _coverage_data_file:
     with open(_os.path.join(_marker_dir, "bootstrap-ran.txt"), "w") as _f:
         _f.write(f"coverage bootstrap ran at pid={_os.getpid()}\n")
     def _save_coverage():
-        _cov.stop()
         _cov.save()
-        _cov.start()
     _atexit.register(_save_coverage)
     for _sig in (_signal.SIGTERM, _signal.SIGINT):
         _signal.signal(_sig, lambda signum, frame, s=_sig: (

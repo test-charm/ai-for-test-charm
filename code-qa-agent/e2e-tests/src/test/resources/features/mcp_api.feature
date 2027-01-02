@@ -116,6 +116,28 @@
       ::filter: { headers['x-opencode-session']: /[^\s\[\]]+/ }::size: 3 && ::filter: { headers['x-opencode-session'] = ::root[0].headers['x-opencode-session'] }::size: 3
       """
 
+  场景: MCP问答时主LLM返回非429错误直接失败
+    假如Mock API:
+      """
+      POST: '/v1/chat/completions'
+      ---
+      code: 500
+      body: ```
+            {"error": {"message": "Internal server error", "type": "server_error", "code": "internal_error"}}
+            ```
+      """
+    当向MCP服务发送问题"trigger non rate limit error"
+    那么MCP回答应为:
+      """
+      ::should.contains: 'Error code: 500'
+      """
+    并且数据应为:
+      """
+      MockApi::filter: { POST: '/v1/chat/completions' } :
+        | body.json.model |
+        | mock-gpt         |
+      """
+
   @deepseek-model
   场景: MCP问答时切换到DeepSeek备用LLM并传回reasoning_content
     假如Mock API:
