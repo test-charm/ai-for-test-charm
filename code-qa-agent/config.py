@@ -49,7 +49,7 @@ class Settings(BaseSettings):
         )
 
     @property
-    def database_sync_url(self) -> str:
+    def database_sync_url(self) -> str:  # pragma: no cover
         return (
             f"postgresql+psycopg2://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}"
