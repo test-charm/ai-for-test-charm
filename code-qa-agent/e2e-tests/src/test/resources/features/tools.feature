@@ -67,6 +67,7 @@
                        ├── jfactory-cucumber/
                        ├── jfactory-DAL/
                        ├── jfactory-repo-jpa/
+                       ├── jfactory-test/
                        ├── page-flow/
                        ├── page-flow-playwright/
                        ├── page-flow-selenium/

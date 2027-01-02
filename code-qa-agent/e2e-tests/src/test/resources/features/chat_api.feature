@@ -412,6 +412,9 @@
                     │   ├── build.gradle
                     │   ├── README.md
                     │   └── README.zh-CN.md
+                    ├── jfactory-test/
+                    │   ├── src/
+                    │   └── build.gradle
                     ├── page-flow/
                     │   ├── src/
                     │   ├── build.gradle
@@ -484,6 +487,7 @@
                      ├── jfactory-cucumber/
                      ├── jfactory-DAL/
                      ├── jfactory-repo-jpa/
+                     ├── jfactory-test/
                      ├── page-flow/
                      ├── page-flow-playwright/
                      ├── page-flow-selenium/
